@@ -55,7 +55,10 @@ export async function loadRemote(c: SyncConfig): Promise<{ data: PantryData; sha
     })
     text = await raw.text()
   }
-  return { data: JSON.parse(text) as PantryData, sha: json.sha }
+  const data = JSON.parse(text) as PantryData
+  if (!data || !Array.isArray(data.products) || !Array.isArray(data.batches))
+    throw new Error(`«${c.path}» enthält keine Vorratsdaten. Bitte als Datei «vorrat.json» eintragen.`)
+  return { data, sha: json.sha }
 }
 
 export async function saveRemote(c: SyncConfig, data: PantryData, sha?: string) {

@@ -39,11 +39,25 @@ function write(key: string, v: unknown) {
   }
 }
 
+/** Ist das wirklich eine Vorratsdatei? (Schutz gegen versehentlich eingetragene andere Dateien, z.B. habits.json) */
+export function isPantry(d: unknown): d is PantryData {
+  const x = d as PantryData | null
+  return !!x && Array.isArray(x.products) && Array.isArray(x.batches) && !!x.settings
+}
+
 let state: StoreState = {
   data: read<PantryData | null>(K_DATA, null),
   pending: read<Op[]>(K_PENDING, []),
   config: read<SyncConfig | null>(K_SYNC, null),
   sync: { state: 'off' },
+}
+// Falsche Daten im Gerätespeicher (z.B. nach Verbindung mit habits.json): Daten und Verbindung zurücksetzen,
+// damit die App wieder startet und man die richtige Datei eintragen kann. Die Daten auf GitHub bleiben unberührt.
+if (state.data && !isPantry(state.data)) {
+  state.data = null
+  state.config = null
+  write(K_DATA, null)
+  write(K_SYNC, null)
 }
 state.sync = state.config ? (state.pending.length ? { state: 'pending' } : { state: 'idle', at: '' }) : { state: 'off' }
 
